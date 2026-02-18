@@ -43,3 +43,8 @@ next-env.d.ts
 # Temporary local data for development
 /public/geojson/*.geojson
 /public/pmtiles/*.pmtiles
+/public/parquet/*.parquet
+
+# DuckDB database
+*.duckdb
+*.duckdb.wal
