@@ -2,10 +2,9 @@
 #
 geojson_filepath="public/geojson/communes.geojson"
 pmtiles_filepath="public/pmtiles/communes.pmtiles"
-parquet_filepath="public/parquet/communes.parquet"
 
 # Ensure output directories exist
-mkdir -p "${PWD}/public/geojson" "${PWD}/public/pmtiles" "${PWD}/public/parquet"
+mkdir -p "${PWD}/public/geojson" "${PWD}/public/pmtiles"
 
 # Download GeoJSON if not present
 if [[ ! -f "${PWD}/${geojson_filepath}" ]]; then
@@ -25,21 +24,6 @@ if [[ ! -f "${PWD}/${pmtiles_filepath}" ]]; then
     echo "PMTiles generation successful!"
 else
     echo "PMTiles already present, skipping generation."
-fi
-
-# Generate GeoParquet if not present
-if [[ ! -f "${PWD}/${parquet_filepath}" ]]; then
-    echo "Generating GeoParquet from GeoJSON with duckdb ..."
-    duckdb -c "
-        INSTALL spatial;
-        LOAD spatial;
-        COPY (
-            SELECT * FROM ST_Read('${PWD}/${geojson_filepath}')
-        ) TO '${PWD}/${parquet_filepath}' (FORMAT PARQUET);
-    "
-    echo "GeoParquet generation successful!"
-else
-    echo "GeoParquet already present, skipping generation."
 fi
 
 echo "All data files ready!"

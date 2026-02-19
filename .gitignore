@@ -175,3 +175,8 @@ data/dbt_pipeline/pipeline_inputs/
 
 # User specific files of dbt runs
 .user.yml
+
+# Database
+*.duckdb
+*.duckdb.*
+!database/.gitkeep
