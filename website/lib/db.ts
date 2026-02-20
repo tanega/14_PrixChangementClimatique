@@ -17,8 +17,36 @@ async function createConnection(): Promise<DuckDBConnection> {
 
   await connection.run(`INSTALL spatial`);
   await connection.run(`LOAD spatial`);
+
+  return connection;
+}
+
+async function getConnection(): Promise<DuckDBConnection> {
+  if (!connectionPromise) {
+    connectionPromise = createConnection().catch((err) => {
+      connectionPromise = null;
+      throw err;
+    });
+  }
+  return connectionPromise;
+}
+
+async function communesTableExists(): Promise<boolean> {
+  const connection = await getConnection();
+  const result = await connection.runAndReadAll(`
+    SELECT count(*) AS n
+    FROM information_schema.tables
+    WHERE table_name = 'communes'
+  `);
+  const rows = result.getRowObjects();
+  return Number(rows[0]?.n) > 0;
+}
+
+async function initCommunes(): Promise<void> {
+  const connection = await getConnection();
+  await connection.run(`DROP TABLE IF EXISTS communes`);
   await connection.run(`
-    CREATE TABLE IF NOT EXISTS communes AS
+    CREATE TABLE communes AS
     SELECT
       com_code[1] AS com_code,
       com_name[1] AS com_name,
@@ -44,18 +72,6 @@ async function createConnection(): Promise<DuckDBConnection> {
       geo_point_2d
     FROM ST_Read('${GEOJSON_PATH}')
   `);
-
-  return connection;
 }
 
-async function getConnection(): Promise<DuckDBConnection> {
-  if (!connectionPromise) {
-    connectionPromise = createConnection().catch((err) => {
-      connectionPromise = null;
-      throw err;
-    });
-  }
-  return connectionPromise;
-}
-
-export { getConnection };
+export { getConnection, communesTableExists, initCommunes };

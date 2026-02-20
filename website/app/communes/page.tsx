@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { SearchIcon } from "lucide-react";
+import { DatabaseIcon, SearchIcon } from "lucide-react";
 
 type Commune = {
   com_code: string;
@@ -43,6 +43,34 @@ export default function CommunesPage() {
   const [commune, setCommune] = useState<Commune | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [tableExists, setTableExists] = useState<boolean | null>(null);
+  const [initializing, setInitializing] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/communes/init")
+      .then((res) => res.json())
+      .then((data) => setTableExists(data.exists))
+      .catch(() => setTableExists(false));
+  }, []);
+
+  async function handleInit() {
+    setInitializing(true);
+    setInitError(null);
+    try {
+      const res = await fetch("/api/communes/init", { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setInitError(data?.error ?? "Erreur lors de l'initialisation");
+        return;
+      }
+      setTableExists(true);
+    } catch {
+      setInitError("Erreur réseau");
+    } finally {
+      setInitializing(false);
+    }
+  }
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +115,26 @@ export default function CommunesPage() {
         Entrez un code INSEE pour afficher les informations d&apos;une commune.
       </p>
 
+      {tableExists === false && (
+        <div className="mb-6 rounded-md border border-yellow-300 bg-yellow-50 p-4 text-sm dark:border-yellow-700 dark:bg-yellow-950">
+          <p className="mb-3 font-medium text-yellow-800 dark:text-yellow-200">
+            La table des communes n&apos;est pas initialisée.
+          </p>
+          <Button
+            onClick={handleInit}
+            disabled={initializing}
+            variant="outline"
+            size="sm"
+          >
+            <DatabaseIcon data-icon="inline-start" />
+            {initializing
+              ? "Initialisation en cours..."
+              : "Initialiser les données"}
+          </Button>
+          {initError && <p className="text-destructive mt-2">{initError}</p>}
+        </div>
+      )}
+
       <form onSubmit={handleSearch} className="mb-8 flex gap-2">
         <Input
           placeholder="Ex : 75056"
@@ -102,7 +150,9 @@ export default function CommunesPage() {
 
       {error && <p className="text-destructive mb-4 text-sm">{error}</p>}
 
-      {commune && <CommuneDetail commune={commune} parseGeoPoint={parseGeoPoint} />}
+      {commune && (
+        <CommuneDetail commune={commune} parseGeoPoint={parseGeoPoint} />
+      )}
     </div>
   );
 }
@@ -131,10 +181,22 @@ function CommuneDetail({
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <Row label="Type" value={commune.com_type} />
           <Row label="Code SIREN" value={commune.com_siren_code} />
-          <Row label="Arrondissement" value={`${commune.arrdep_name} (${commune.arrdep_code})`} />
-          <Row label="EPCI" value={`${commune.epci_name} (${commune.epci_code})`} />
-          <Row label="Zone d'emploi 2020" value={`${commune.ze2020_name} (${commune.ze2020_code})`} />
-          <Row label="Bassin de vie 2022" value={`${commune.bv2022_name} (${commune.bv2022_code})`} />
+          <Row
+            label="Arrondissement"
+            value={`${commune.arrdep_name} (${commune.arrdep_code})`}
+          />
+          <Row
+            label="EPCI"
+            value={`${commune.epci_name} (${commune.epci_code})`}
+          />
+          <Row
+            label="Zone d'emploi 2020"
+            value={`${commune.ze2020_name} (${commune.ze2020_code})`}
+          />
+          <Row
+            label="Bassin de vie 2022"
+            value={`${commune.bv2022_name} (${commune.bv2022_code})`}
+          />
           <Row label="Zone montagne" value={commune.com_is_mountain_area} />
           {geo && (
             <Row
